@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>序號批次兌換工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            color: #555;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-family: 'Courier New', monospace;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 150px;
+            line-height: 1.6;
+        }
+
+        .hint {
+            color: #999;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .progress {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #f0f0f0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .log {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .log-item {
+            padding: 5px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .log-item:last-child {
+            border-bottom: none;
+        }
+
+        .log-success {
+            color: #10b981;
+        }
+
+        .log-error {
+            color: #ef4444;
+        }
+
+        .log-info {
+            color: #3b82f6;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .summary-card {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .summary-card .number {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .summary-card .label {
+            color: #666;
+            font-size: 12px;
+        }
+
+        .summary-card.total .number {
+            color: #3b82f6;
+        }
+
+        .summary-card.success .number {
+            color: #10b981;
+        }
+
+        .summary-card.failed .number {
+            color: #ef4444;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🎮 序號批次兌換工具</h1>
+        <p class="subtitle">自動批次提交多組序號，支援怪物彈珠等遊戲</p>
+
+        <div class="section">
+            <label for="apiUrl">API 網址</label>
+            <input type="text" id="apiUrl" placeholder="https://webshop.monster-strike.com.tw/api/serial-code"
+                value="https://webshop.monster-strike.com.tw/api/serial-code">
+            <p class="hint">請輸入序號兌換的 API 端點</p>
+        </div>
+
+        <div class="section">
+            <label for="codes">序號列表（每行一個）</label>
+            <textarea id="codes" placeholder="DREAM
+CODE2
+CODE3
+CODE4
+CODE5"></textarea>
+            <p class="hint">每行輸入一組序號，支援任意數量</p>
+        </div>
+
+        <button id="startBtn" onclick="startSubmission()">開始批次兌換</button>
+
+        <div class="progress" id="progress">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill">0%</div>
+            </div>
+
+            <div class="summary">
+                <div class="summary-card total">
+                    <div class="number" id="totalCount">0</div>
+                    <div class="label">總計</div>
+                </div>
+                <div class="summary-card success">
+                    <div class="number" id="successCount">0</div>
+                    <div class="label">成功</div>
+                </div>
+                <div class="summary-card failed">
+                    <div class="number" id="failedCount">0</div>
+                    <div class="label">失敗</div>
+                </div>
+            </div>
+
+            <div class="log" id="log"></div>
+        </div>
+    </div>
+
+    <script>
+        let isRunning = false;
+
+        function addLog(message, type = 'info') {
+            const log = document.getElementById('log');
+            const item = document.createElement('div');
+            item.className = `log-item log-${type}`;
+            const timestamp = new Date().toLocaleTimeString('zh-TW');
+            item.textContent = `[${timestamp}] ${message}`;
+            log.appendChild(item);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function updateProgress(current, total, success, failed) {
+            const percent = Math.round((current / total) * 100);
+            document.getElementById('progressFill').style.width = percent + '%';
+            document.getElementById('progressFill').textContent = percent + '%';
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('successCount').textContent = success;
+            document.getElementById('failedCount').textContent = failed;
+        }
+
+        async function submitCode(apiUrl, code, index, total) {
+            try {
+                addLog(`正在提交第 ${index + 1}/${total} 組: ${code}`, 'info');
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include', // 重要：帶上 cookies（登入憑證）
+                    body: JSON.stringify({
+                        code: code,
+                        serial_code: code,
+                        // 根據實際 API 需求調整參數名稱
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    addLog(`✅ 第 ${index + 1} 組成功: ${code}`, 'success');
+                    return { success: true, code, response: data };
+                } else {
+                    const errorText = await response.text();
+                    addLog(`❌ 第 ${index + 1} 組失敗 (${response.status}): ${code} - ${errorText}`, 'error');
+                    return { success: false, code, status: response.status, error: errorText };
+                }
+            } catch (error) {
+                addLog(`❌ 第 ${index + 1} 組錯誤: ${code} - ${error.message}`, 'error');
+                return { success: false, code, error: error.message };
+            }
+        }
+
+        async function startSubmission() {
+            if (isRunning) {
+                alert('已經在執行中！');
+                return;
+            }
+
+            const apiUrl = document.getElementById('apiUrl').value.trim();
+            const codesText = document.getElementById('codes').value.trim();
+
+            if (!apiUrl) {
+                alert('請輸入 API 網址！');
+                return;
+            }
+
+            if (!codesText) {
+                alert('請輸入序號！');
+                return;
+            }
+
+            const codes = codesText.split('\n').map(c => c.trim()).filter(c => c.length > 0);
+
+            if (codes.length === 0) {
+                alert('沒有有效的序號！');
+                return;
+            }
+
+            const confirmMsg = `準備提交 ${codes.length} 組序號，確定要開始嗎？`;
+            if (!confirm(confirmMsg)) {
+                return;
+            }
+
+            isRunning = true;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('progress').style.display = 'block';
+            document.getElementById('log').innerHTML = '';
+
+            let successCount = 0;
+            let failedCount = 0;
+
+            addLog(`🚀 開始批次兌換，共 ${codes.length} 組序號`, 'info');
+
+            for (let i = 0; i < codes.length; i++) {
+                const result = await submitCode(apiUrl, codes[i], i, codes.length);
+
+                if (result.success) {
+                    successCount++;
+                } else {
+                    failedCount++;
+                }
+
+                updateProgress(i + 1, codes.length, successCount, failedCount);
+
+                // 每次請求之間延遲 1 秒，避免請求過快
+                if (i < codes.length - 1) {
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+            }
+
+            addLog(`🎉 批次兌換完成！成功: ${successCount}, 失敗: ${failedCount}`, successCount === codes.length ? 'success' : 'info');
+
+            isRunning = false;
+            document.getElementById('startBtn').disabled = false;
+        }
+    </script>
+</body>
+
+</html>

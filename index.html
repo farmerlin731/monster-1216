@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>怪彈序號一鍵工具</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            padding: 20px;
+        }
+
+        code {
+            background: #eee;
+            padding: 4px;
+            display: block;
+            word-break: break-all;
+        }
+
+        button {
+            padding: 10px 16px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>怪物彈珠｜一鍵送出固定序號</h2>
+
+    <p>使用前請先登入怪彈官網，並打開序號輸入頁。</p>
+
+    <button onclick="show()">顯示 Bookmarklet</button>
+
+    <code id="code" style="display:none;"></code>
+
+    <script>
+        function show() {
+            const js = `(async () => {
+    const codes = [
+    "CHOCOLATE",
+    "FRIEDCHICKEN",
+    "SHOOTINGSTAR",
+    "RAINYDAY",
+    "PORKBUN",
+    "DREAM",
+    "FIGHT",
+    ];
+
+    const panel = document.createElement("div");
+    panel.style = "position:fixed;top:20px;right:20px;z-index:9999;background:#222;color:#fff;padding:12px;border-radius:8px;font-size:14px";
+    document.body.appendChild(panel);
+
+    const input = document.querySelector("input");
+    const button = [...document.querySelectorAll("button, div")]
+            .find(el => el.innerText?.trim() === "傳送");
+    let i = 0;
+    let success = 0;
+
+    async function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+
+    for (const code of codes) {
+        panel.innerText = \`送出中：\${code}（\${i+1}/\${codes.length}）\`;
+        input.value = code;
+        input.dispatchEvent(new Event("input",{bubbles:true}));
+        button.click();
+
+        await wait(3000);
+
+        i++;
+    }
+
+    panel.innerText = \`完成：\${success} / \${codes.length}\`;
+})();`;
+
+            document.getElementById("code").style.display = "block";
+            document.getElementById("code").innerText =
+                "javascript:" + encodeURIComponent(js);
+        }
+    </script>
+
+</body>
+
+</html>
